@@ -87,6 +87,7 @@ import { outboundTimeoutMessage } from '~/utils/timeouts';
 import {
   uploadDocumentToMistral,
   uploadAzureMistralOCR,
+  uploadJaiaOCR,
   uploadGoogleVertexMistralOCR,
   deleteMistralFile,
   uploadMistralOCR,
@@ -2570,6 +2571,92 @@ describe('MistralOCR Service', () => {
       );
       expect(mockedLogAxiosError).not.toHaveBeenCalled();
       expect(JSON.stringify(jest.mocked(mockLogger.error).mock.calls)).not.toContain('PRIVATE');
+    });
+  });
+
+  describe('uploadJaiaOCR', () => {
+    const baseURL = 'https://aws-media.example/v1';
+    const azureURL = 'https://azure.example/v1';
+    const req = {
+      user: { id: 'user123' },
+      config: { ocr: { baseURL: azureURL, apiKey: 'azure-key', mistralModel: 'azure-ocr' } },
+    } as unknown as ServerRequest;
+    const ocr = { data: { pages: [{ index: 0, markdown: 'Recognized text', images: [] }] } };
+
+    beforeEach(() => {
+      jest.replaceProperty(process, 'env', {
+        ...process.env,
+        JAIA_AWS_OCR_BASE_URL: baseURL,
+        AWS_MEDIA_API_KEY: 'aws-key',
+      });
+      mockAxios.post!.mockReset().mockResolvedValue(ocr);
+      mockAxios
+        .get!.mockReset()
+        .mockResolvedValue({ data: { url: 'https://storage.example/ocr' } });
+      mockAxios.delete!.mockReset().mockResolvedValue({ data: {} });
+      jest.mocked(fs.createReadStream).mockReturnValue({
+        destroyed: false,
+        destroy: jest.fn(),
+      } as unknown as fs.ReadStream);
+      jest.mocked(readFileAsBuffer).mockResolvedValue({
+        content: Buffer.from('document'),
+        bytes: 8,
+      });
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    const processFile = (mimetype: string) =>
+      uploadJaiaOCR({
+        req,
+        file: { path: '/tmp/ocr', originalname: 'document', mimetype } as Express.Multer.File,
+        loadAuthValues: mockLoadAuthValues,
+      });
+
+    it.each([
+      ['application/pdf', 'document_url'],
+      ['image/png', 'image_url'],
+    ])('uses the AWS upload and OCR endpoints for %s', async (mime, documentType) => {
+      mockAxios.post!.mockResolvedValueOnce({ data: { id: 'aws-file' } });
+
+      await expect(processFile(mime)).resolves.toMatchObject({ filepath: 'mistral_ocr' });
+      expect(mockAxios.post).toHaveBeenNthCalledWith(
+        2,
+        baseURL + '/ocr',
+        expect.objectContaining({
+          model: 'claude-haiku-5-5',
+          document: expect.objectContaining({ type: documentType }),
+        }),
+        expect.objectContaining({
+          headers: expect.objectContaining({ Authorization: 'Bearer aws-key' }),
+        }),
+      );
+      expect(mockAxios.delete).toHaveBeenCalledWith(baseURL + '/files/aws-file', expect.anything());
+    });
+
+    it('keeps Office documents on the configured Azure provider', async () => {
+      await expect(processFile('application/msword')).resolves.toMatchObject({
+        filepath: 'azure_mistral_ocr',
+      });
+      expect(mockAxios.post).toHaveBeenCalledTimes(1);
+      expect(mockAxios.post).toHaveBeenCalledWith(
+        azureURL + '/ocr',
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+
+    it('retains Azure OCR when the AWS adapter fails', async () => {
+      mockAxios.post!.mockRejectedValueOnce(new Error('adapter unavailable'));
+      await expect(processFile('application/pdf')).resolves.toMatchObject({
+        filepath: 'azure_mistral_ocr',
+      });
+      expect(mockAxios.post).toHaveBeenCalledTimes(2);
+      expect(mockAxios.post).toHaveBeenLastCalledWith(
+        azureURL + '/ocr',
+        expect.anything(),
+        expect.anything(),
+      );
     });
   });
 

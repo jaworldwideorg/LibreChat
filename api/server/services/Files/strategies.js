@@ -12,7 +12,7 @@ const {
   getCloudFrontURL,
   uploadMistralOCR,
   saveURLToCloudFrontWithMetadata,
-  uploadAzureMistralOCR,
+  uploadJaiaOCR,
   uploadFileToCloudFront,
   saveBufferToCloudFront,
   getCloudFrontFileStream,
@@ -263,7 +263,7 @@ const azureMistralOCRStrategy = () => ({
   deleteFile: null,
   /** @type {typeof getLocalFileStream | null} */
   getDownloadStream: null,
-  handleFileUpload: uploadAzureMistralOCR,
+  handleFileUpload: uploadJaiaOCR,
 });
 
 const vertexMistralOCRStrategy = () => ({

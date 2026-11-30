@@ -495,20 +495,23 @@ function createOCRError(error: unknown, baseMessage: string, contentProtected: b
  * @returns - The result object containing the processed `text` and `images` (not currently used),
  *                       along with the `filename` and `bytes` properties.
  */
-export const uploadMistralOCR = async (context: OCRContext): Promise<MistralOCRUploadResult> => {
+export const uploadMistralOCR = async (
+  context: OCRContext,
+  provider?: AuthConfig & { model: string },
+): Promise<MistralOCRUploadResult> => {
   let mistralFileId: string | undefined;
   let apiKey: string | undefined;
   let baseURL: string | undefined;
   const contentProtected = hasActiveFilePolicy(context.req.config?.filters);
 
-  const allowedAddresses = context.req.config?.ocr?.allowedAddresses;
+  const allowedAddresses = provider ? undefined : context.req.config?.ocr?.allowedAddresses;
   const timeout = getOutboundTimeoutMs(context.req.config, 'ocrMs');
 
   try {
-    const authConfig = await loadAuthConfig(context);
+    const authConfig = provider ?? (await loadAuthConfig(context));
     apiKey = authConfig.apiKey;
     baseURL = authConfig.baseURL;
-    const model = getModelConfig(context.req.config?.ocr);
+    const model = provider?.model ?? getModelConfig(context.req.config?.ocr);
 
     const mistralFile = await uploadDocumentToMistral({
       filePath: context.file.path,
@@ -647,6 +650,26 @@ export const uploadAzureMistralOCR = async (
     );
   }
 };
+
+/**
+ * Routes Jaia's PDF and image OCR through its AWS adapter when configured.
+ * Other formats and adapter failures use the configured Azure OCR provider.
+ */
+export async function uploadJaiaOCR(context: OCRContext): Promise<MistralOCRUploadResult> {
+  const baseURL = process.env.JAIA_AWS_OCR_BASE_URL;
+  const apiKey = process.env.AWS_MEDIA_API_KEY;
+  const mimeType = context.file.mimetype?.toLowerCase();
+
+  if (baseURL && apiKey && (mimeType === 'application/pdf' || mimeType?.startsWith('image/'))) {
+    try {
+      return await uploadMistralOCR(context, { baseURL, apiKey, model: 'claude-haiku-5-5' });
+    } catch {
+      logger.warn('Jaia AWS OCR failed; retrying with the configured Azure OCR provider');
+    }
+  }
+
+  return uploadAzureMistralOCR(context);
+}
 
 /**
  * Loads Google service account configuration
