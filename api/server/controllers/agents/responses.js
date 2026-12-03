@@ -761,6 +761,20 @@ const executeResponse = async (envelope, { req, res }) => {
         dbMethods,
       );
 
+      if (
+        agentsEConfig?.fileSharing?.enabled === true &&
+        primaryConfig.subagents?.enabled === true &&
+        primaryConfig.subagents?.shareFiles === true
+      ) {
+        return sendResponsesErrorResponse(
+          res,
+          400,
+          'Subagent file sharing is unavailable on the Responses API. Disable subagents.shareFiles to use this agent here.',
+          'invalid_request',
+          'subagent_file_sharing_unsupported',
+        );
+      }
+
       /**
        * Per-agent tool-execution context map, keyed by agentId. Ensures the
        * ON_TOOL_EXECUTE callback routes each sub-agent's tool calls to the

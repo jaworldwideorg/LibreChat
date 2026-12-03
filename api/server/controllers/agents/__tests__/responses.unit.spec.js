@@ -851,6 +851,26 @@ describe('createResponse controller', () => {
     expect(res.off).toHaveBeenCalledWith('close', expect.any(Function));
   });
 
+  it('rejects subagent file sharing before starting a Responses API run', async () => {
+    const api = require('@librechat/api');
+    req.config.endpoints.agents.fileSharing = { enabled: true };
+    api.initializeAgent.mockResolvedValueOnce({
+      id: 'agent_123',
+      subagents: { enabled: true, shareFiles: true },
+    });
+
+    await createResponse(req, res);
+
+    expect(api.createRun).not.toHaveBeenCalled();
+    expect(api.sendResponsesErrorResponse).toHaveBeenCalledWith(
+      res,
+      400,
+      expect.stringContaining('Disable subagents.shareFiles'),
+      'invalid_request',
+      'subagent_file_sharing_unsupported',
+    );
+  });
+
   it('covers artifact writes when provider execution fails', async () => {
     const providerError = new Error('provider aborted');
     const artifactWrite = Promise.resolve(null);
