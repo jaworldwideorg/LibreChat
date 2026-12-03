@@ -1,8 +1,8 @@
 {
   "upstreamTag": "v0.8.9",
   "upstreamCommit": "d4e85d2205c78413ee27d631d7e3b7313556f21d",
-  "releaseTag": "v0.8.9-ja.3",
-  "dependencyLockSha256": "896a75acf791e4a70203a0bc7ee31f865fd3ade85621cf0249fa7b52f6c419da",
+  "releaseTag": "v0.8.9-ja.4",
+  "dependencyLockSha256": "30778749dfd1131a9095f38d3c0ca50a87b9d828f5c38b3f3e3c4270aaaa2aa4",
   "acceptedHighCriticalAuditSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "agentsRepository": "jaworldwideorg/LibreChat-Agents",
   "agentsCommit": "c4958f8f31cc91ef94982fc9bb4d0136540d854d"
