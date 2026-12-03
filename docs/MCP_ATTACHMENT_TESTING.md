@@ -1,8 +1,9 @@
 # Testing MCP attachment delivery
 
-This branch requires the coordinated `@librechat/agents` source branch
-`fixes/mcp-ptc-delivery` and a Code API with replay continuation-file support.
-It is an integration test branch, not a standalone released SDK dependency.
+The JA release build pins the matching `@librechat/agents` commit from
+`fixes/ja-v0.8.9-sdk` in `ci/ja-release.json`. For local testing, build that
+SDK and use a Code API with replay continuation-file support. The companion
+Code Interpreter branch is `fixes/ja-mcp-input-outputs`.
 
 Build the SDK from its locked dependencies, run `npm pack`, then install that
 archive locally without changing the application lock (`npm install --no-save

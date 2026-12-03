@@ -5,5 +5,5 @@
   "dependencyLockSha256": "896a75acf791e4a70203a0bc7ee31f865fd3ade85621cf0249fa7b52f6c419da",
   "acceptedHighCriticalAuditSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "agentsRepository": "jaworldwideorg/LibreChat-Agents",
-  "agentsCommit": "cf1b17c6563a63f96cf2c74ff8c54c42e4e8522b"
+  "agentsCommit": "c4958f8f31cc91ef94982fc9bb4d0136540d854d"
 }
